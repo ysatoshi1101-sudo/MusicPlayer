@@ -545,7 +545,7 @@ class FavoritesFragment : Fragment() {
         val startIndex = favoriteSongs.indexOf(song)
         if (startIndex == -1) return
 
-        val queueSongs = favoriteSongs.subList(startIndex, favoriteSongs.size)
+        val queueSongs = favoriteSongs.rotatedFrom(startIndex)
         val mediaItems = queueSongs.map { toMediaItem(it) }
 
         controller.shuffleModeEnabled = false

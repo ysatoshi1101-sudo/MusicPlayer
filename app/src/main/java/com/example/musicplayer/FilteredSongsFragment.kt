@@ -624,7 +624,7 @@ class FilteredSongsFragment : Fragment() {
         val startIndex = filteredSongs.indexOf(song)
         if (startIndex == -1) return
 
-        val queueSongs = filteredSongs.subList(startIndex, filteredSongs.size)
+        val queueSongs = filteredSongs.rotatedFrom(startIndex)
         val mediaItems = queueSongs.map { toMediaItem(it) }
 
         controller.shuffleModeEnabled = false

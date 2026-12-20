@@ -589,7 +589,7 @@ class SongsFragment : Fragment(), LibraryRefreshable {
         val startIndex = songs.indexOf(song)
         if (startIndex == -1) return
 
-        val queueSongs = songs.subList(startIndex, songs.size)
+        val queueSongs = songs.rotatedFrom(startIndex)
         val mediaItems = queueSongs.map { toMediaItem(it) }
 
         controller.shuffleModeEnabled = false

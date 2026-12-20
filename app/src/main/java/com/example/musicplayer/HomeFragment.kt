@@ -23,6 +23,8 @@ class HomeFragment : Fragment() {
 
     private var recentSongsCache: List<Song> = emptyList()
     private var favoriteSongsPreview: List<Song> = emptyList()
+    // 「お気に入り」から曲を選んだときに再生キューにする、お気に入り全件(表示は上のプレビュー3件まで)
+    private var favoriteSongsAll: List<Song> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -84,7 +86,8 @@ class HomeFragment : Fragment() {
 
             // お気に入り(カード内プレビュー、最大3件。全件は「すべて見る」でFavoritesFragmentへ)
             val favoriteIds = database.favoriteDao().getAllFavoriteIds().toSet()
-            favoriteSongsPreview = allSongs.filter { it.id in favoriteIds }.take(3)
+            favoriteSongsAll = allSongs.filter { it.id in favoriteIds }
+            favoriteSongsPreview = favoriteSongsAll.take(3)
             rootView.findViewById<View>(R.id.sectionFavorites).visibility =
                 if (favoriteSongsPreview.isEmpty()) View.GONE else View.VISIBLE
             bindFavoriteRows(rootView)
@@ -176,7 +179,7 @@ class HomeFragment : Fragment() {
         val startIndex = recentSongsCache.indexOf(song)
         if (startIndex == -1) return
 
-        val queueSongs = recentSongsCache.subList(startIndex, recentSongsCache.size)
+        val queueSongs = recentSongsCache.rotatedFrom(startIndex)
         val mediaItems = queueSongs.map { toMediaItem(it) }
         controller.shuffleModeEnabled = false
         controller.setMediaItems(mediaItems, 0, 0L)
@@ -188,10 +191,10 @@ class HomeFragment : Fragment() {
 
     private fun playFromFavorites(song: Song) {
         val controller = getController() ?: return
-        val startIndex = favoriteSongsPreview.indexOf(song)
+        val startIndex = favoriteSongsAll.indexOf(song)
         if (startIndex == -1) return
 
-        val queueSongs = favoriteSongsPreview.subList(startIndex, favoriteSongsPreview.size)
+        val queueSongs = favoriteSongsAll.rotatedFrom(startIndex)
         val mediaItems = queueSongs.map { toMediaItem(it) }
         controller.shuffleModeEnabled = false
         controller.setMediaItems(mediaItems, 0, 0L)
