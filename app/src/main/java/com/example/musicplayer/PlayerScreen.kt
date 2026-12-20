@@ -246,7 +246,7 @@ fun PlayerScreen(
                             }
                         } else {
                             if (uiState.albumArtUri != null && !imageLoadFailed) {
-                                AsyncImage(
+                                PlayerArtImage(
                                     model = uiState.albumArtUri,
                                     contentDescription = "アルバムアート",
                                     modifier = Modifier.fillMaxSize(),
