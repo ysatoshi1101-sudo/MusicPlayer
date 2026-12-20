@@ -126,27 +126,9 @@ class PlayerViewModel : ViewModel() {
             refreshFullState()
         }
 
-        // WMA等、Media3が再生できない形式の曲でエラーが発生した際に呼ばれる。
-        // その曲をキューから取り除いて次の曲へ自動的に進める(何もしないと再生が止まったままになるため)
-        override fun onPlayerError(error: PlaybackException) {
-            val c = controller ?: return
-
-            val failedTitle = c.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "この曲"
-
-            val failedIndex = c.currentMediaItemIndex
-            if (failedIndex in 0 until c.mediaItemCount) {
-                c.removeMediaItem(failedIndex)
-            }
-
-            _skipMessageEvent.tryEmit("${failedTitle}は再生できない形式のためスキップしました")
-
-            if (c.mediaItemCount > 0) {
-                c.prepare()
-                c.play()
-            } else {
-                refreshFullState()
-            }
-        }
+        // 再生できない曲(WMA等)のスキップは、画面が閉じている間も動くよう、
+        // プレーヤーを持つPlaybackService側(playbackErrorListener)で行う。
+        // ここでも処理すると二重にスキップしてしまうため、PlayerViewModelでは何もしない
     }
 
     fun attach(mediaController: MediaController) {

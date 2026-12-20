@@ -8,7 +8,9 @@ import android.media.audiofx.Virtualizer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -72,6 +74,35 @@ class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
 
+    // 再生できない曲(WMA等、Media3が対応していない形式)でエラーが起きたときの処理。
+    // その曲をキューから取り除いて次の曲へ自動的に進める(何もしないと再生が止まったままになるため)。
+    // 画面(MainActivity)が閉じている間も動くよう、プレーヤーを持つこのサービス側で行う。
+    // (以前はPlayerViewModelで行っていたが、画面が閉じるとViewModelの監視は外れるため、
+    //  画面が閉じている間はスキップされずに止まっていた)
+    private val playbackErrorListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            val player = mediaSession?.player ?: return
+
+            val failedTitle = player.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "この曲"
+
+            val failedIndex = player.currentMediaItemIndex
+            if (failedIndex in 0 until player.mediaItemCount) {
+                player.removeMediaItem(failedIndex)
+            }
+
+            Toast.makeText(
+                applicationContext,
+                "${failedTitle}は再生できない形式のためスキップしました",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            if (player.mediaItemCount > 0) {
+                player.prepare()
+                player.play()
+            }
+        }
+    }
+
     // 再生中だけ、一定間隔で再生位置を保存し続ける
     private val periodicSaveRunnable = object : Runnable {
         override fun run() {
@@ -124,6 +155,7 @@ class PlaybackService : MediaSessionService() {
 
         // 再生キュー保存(バックグラウンド再生対応)で追加
         player.addListener(queueSaveListener)
+        player.addListener(playbackErrorListener)
 
         setupAudioEffects(sessionId)
 
@@ -340,6 +372,7 @@ class PlaybackService : MediaSessionService() {
         releaseAudioEffects()
         mediaSession?.run {
             player.removeListener(queueSaveListener)
+            player.removeListener(playbackErrorListener)
             player.release()
             release()
             mediaSession = null
