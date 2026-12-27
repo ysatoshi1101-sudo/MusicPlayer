@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -150,7 +152,20 @@ class PlaybackService : MediaSessionService() {
         val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         val sessionId = audioManager.generateAudioSessionId()
 
-        val player = ExoPlayer.Builder(this).build()
+        // 音楽(メディア)用の音として扱うことを宣言する。
+        // handleAudioFocus=trueで、他のアプリ(通話・動画・別の音楽アプリなど)が音を出すときに、
+        // 自動で一時停止または音量を下げる。通話が終わったときは自動で再開する
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+
+        val player = ExoPlayer.Builder(this)
+            .setAudioAttributes(audioAttributes, true)
+            // Bluetoothイヤホンが切れたときや、有線イヤホンを抜いたときに、
+            // スピーカーから突然音が出ないよう、自動で一時停止する
+            .setHandleAudioBecomingNoisy(true)
+            .build()
         player.setAudioSessionId(sessionId)
 
         // 再生キュー保存(バックグラウンド再生対応)で追加
